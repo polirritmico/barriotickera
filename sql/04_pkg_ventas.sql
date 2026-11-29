@@ -585,6 +585,8 @@ CREATE OR REPLACE PACKAGE BODY pkg_venta AS
         p_ids_entradas IN t_lista_ids,
         p_id_evento    IN eventos.id_evento%TYPE
     ) IS
+        v_indice     PLS_INTEGER;
+        v_id_entrada entradas.id_entrada%TYPE;
     BEGIN
         -- ETAPA 3 - Generación de servicios asociados.
         --
@@ -593,8 +595,39 @@ CREATE OR REPLACE PACKAGE BODY pkg_venta AS
         --     Tipos_Entradas_Servicios.
         --   - Si tiene servicios asociados, genera por cada uno una fila en
         --     Consumos_Entradas con fecha_hora_canje en NULL.
-        -- TODO: Implementar
-        NULL;
+        v_indice := p_ids_entradas.FIRST;
+        WHILE v_indice IS NOT NULL LOOP
+            v_id_entrada := p_ids_entradas(v_indice);
+
+            INSERT INTO consumos_entradas (
+                timestamp_canje,
+                id_entrada,
+                id_servicio_evento
+            )
+            SELECT NULL,
+                   v_id_entrada,
+                   tes.id_servicio_evento
+              FROM entradas e
+              JOIN tipos_entradas_servicios tes
+                ON tes.id_tipo_entrada = e.id_tipo_entrada
+              JOIN servicios_eventos se
+                ON se.id_servicio_evento = tes.id_servicio_evento
+             WHERE e.id_entrada = v_id_entrada
+               AND e.id_evento = p_id_evento
+               AND se.id_evento = p_id_evento;
+
+            v_indice := p_ids_entradas.NEXT(v_indice);
+        END LOOP;
+    EXCEPTION
+        WHEN OTHERS THEN
+            IF SQLCODE BETWEEN -20999 AND -20000 THEN
+                RAISE;
+            ELSE
+                RAISE_APPLICATION_ERROR(
+                    -20999,
+                    'Error al generar los servicios de las entradas: ' || SQLERRM
+                );
+            END IF;
     END generar_servicios_entradas;
 
 END pkg_venta;
