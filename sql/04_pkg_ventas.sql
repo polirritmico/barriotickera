@@ -331,6 +331,13 @@ CREATE OR REPLACE PACKAGE BODY pkg_venta AS
         p_correo_comprador  IN  compradores.correo%TYPE DEFAULT NULL,
         p_id_venta_entrada  OUT ventas_entradas.id_venta_entrada%TYPE
     ) IS
+        v_indice            PLS_INTEGER;
+        v_id_entrada        entradas.id_entrada%TYPE;
+        v_fin_reserva       reserva_entradas.fin_reserva%TYPE;
+        v_existe            NUMBER;
+        v_id_comprador      compradores.id_comprador%TYPE;
+        v_id_venta          ventas_entradas.id_venta_entrada%TYPE;
+        v_id_estado_vendida estados_entradas.id_estado_entrada%TYPE;
     BEGIN
         -- ETAPA 2 - Compra de entradas.
         --
@@ -355,8 +362,119 @@ CREATE OR REPLACE PACKAGE BODY pkg_venta AS
         --   - Guarda la venta en Ventas_Entradas con timestamp,
         --     id_comprador y actualiza el id_venta en cada entrada.
         --   - Asigna p_id_venta_entrada con el id de la venta generada.
-        -- TODO: Implementar
-        NULL;
+        p_id_venta_entrada := NULL;
+
+        IF p_ids_reservas.COUNT = 0 THEN
+            RAISE_APPLICATION_ERROR(
+                -20999,
+                'Debe indicar al menos una reserva'
+            );
+        END IF;
+
+        -- Validar que todas las reservas sigan existiendo.
+        v_indice := p_ids_reservas.FIRST;
+        WHILE v_indice IS NOT NULL LOOP
+            SELECT COUNT(*)
+              INTO v_existe
+              FROM reserva_entradas
+             WHERE id_reserva_entradas = p_ids_reservas(v_indice);
+
+            IF v_existe = 0 THEN
+                RAISE_APPLICATION_ERROR(
+                    -20103,
+                    'La reserva ' || p_ids_reservas(v_indice) ||
+                    ' no es válida o ya expiró'
+                );
+            END IF;
+
+            v_indice := p_ids_reservas.NEXT(v_indice);
+        END LOOP;
+
+        -- Venta fallida: liberar solamente las reservas expiradas.
+        IF NOT p_venta_exitosa THEN
+            v_indice := p_ids_reservas.FIRST;
+            WHILE v_indice IS NOT NULL LOOP
+                SELECT id_entrada, fin_reserva
+                  INTO v_id_entrada, v_fin_reserva
+                  FROM reserva_entradas
+                 WHERE id_reserva_entradas = p_ids_reservas(v_indice);
+
+                IF v_fin_reserva < SYSTIMESTAMP THEN
+                    eliminar_reserva(v_id_entrada);
+                END IF;
+
+                v_indice := p_ids_reservas.NEXT(v_indice);
+            END LOOP;
+
+            RETURN;
+        END IF;
+
+        -- Venta exitosa: obtener el comprador.
+        IF p_id_comprador IS NOT NULL THEN
+            v_id_comprador := p_id_comprador;
+        ELSE
+            IF TRIM(p_correo_comprador) IS NULL THEN
+                RAISE_APPLICATION_ERROR(
+                    -20999,
+                    'Debe indicar un comprador o un correo de comprador'
+                );
+            END IF;
+
+            BEGIN
+                SELECT id_comprador
+                  INTO v_id_comprador
+                  FROM compradores
+                 WHERE correo = TRIM(p_correo_comprador);
+            EXCEPTION
+                WHEN NO_DATA_FOUND THEN
+                    INSERT INTO compradores (correo)
+                    VALUES (TRIM(p_correo_comprador))
+                    RETURNING id_comprador INTO v_id_comprador;
+            END;
+        END IF;
+
+        -- Registrar la venta.
+        INSERT INTO ventas_entradas (
+            timestamp_venta,
+            id_comprador
+        ) VALUES (
+            SYSTIMESTAMP,
+            v_id_comprador
+        )
+        RETURNING id_venta_entrada INTO v_id_venta;
+
+        v_id_estado_vendida := obtener_id_estado(c_estado_vendida);
+
+        -- Marcar las entradas como vendidas y quitar sus reservas.
+        v_indice := p_ids_reservas.FIRST;
+        WHILE v_indice IS NOT NULL LOOP
+            SELECT id_entrada
+              INTO v_id_entrada
+              FROM reserva_entradas
+             WHERE id_reserva_entradas = p_ids_reservas(v_indice);
+
+            UPDATE entradas
+               SET id_estado_entrada = v_id_estado_vendida,
+                   id_venta_entrada  = v_id_venta
+             WHERE id_entrada = v_id_entrada;
+
+            DELETE FROM reserva_entradas
+             WHERE id_reserva_entradas = p_ids_reservas(v_indice);
+
+            v_indice := p_ids_reservas.NEXT(v_indice);
+        END LOOP;
+
+        p_id_venta_entrada := v_id_venta;
+    EXCEPTION
+        WHEN OTHERS THEN
+            IF SQLCODE BETWEEN -20999 AND -20000 THEN
+                RAISE;
+            ELSE
+                RAISE_APPLICATION_ERROR(
+                    -20999,
+                    'Error al comprar las entradas: ' || SQLERRM
+                );
+            END IF;
     END comprar_entradas;
 
 
