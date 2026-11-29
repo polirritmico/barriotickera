@@ -482,8 +482,22 @@ CREATE OR REPLACE PACKAGE BODY pkg_venta AS
     BEGIN
         -- Quita la entrada de Reserva_Entradas y cambia su estado a
         -- 'DISPONIBLE'. Se usa para liberar reservas expiradas o canceladas.
-        -- TODO: Implementar
-        NULL;
+        DELETE FROM reserva_entradas
+         WHERE id_entrada = p_id_entrada;
+
+        UPDATE entradas
+           SET id_estado_entrada = obtener_id_estado(c_estado_disponible)
+         WHERE id_entrada = p_id_entrada;
+    EXCEPTION
+        WHEN OTHERS THEN
+            IF SQLCODE BETWEEN -20999 AND -20000 THEN
+                RAISE;
+            ELSE
+                RAISE_APPLICATION_ERROR(
+                    -20999,
+                    'Error al eliminar la reserva: ' || SQLERRM
+                );
+            END IF;
     END eliminar_reserva;
 
 
