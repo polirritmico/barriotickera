@@ -213,7 +213,11 @@ CREATE OR REPLACE PACKAGE BODY pkg_venta AS
     -- ============================================================
     -- CONSTANTES
     -- ============================================================
-    c_tiempo_reserva_min CONSTANT NUMBER := 15;
+    c_tiempo_reserva_min CONSTANT NUMBER := 10;
+
+    c_estado_disponible  CONSTANT estados_entradas.nombre%TYPE := 'DISPONIBLE';
+    c_estado_reservada   CONSTANT estados_entradas.nombre%TYPE := 'RESERVADA';
+    c_estado_vendida     CONSTANT estados_entradas.nombre%TYPE := 'VENDIDA';
 
 
     -- ============================================================
@@ -221,8 +225,24 @@ CREATE OR REPLACE PACKAGE BODY pkg_venta AS
     -- ============================================================
 
     /*
-     * Función de uso interno para reservar_entradas.
-     *
+     * Retorna el ID del estado de entrada a partir de su nombre.
+     */
+    FUNCTION obtener_id_estado(
+        p_nombre IN estados_entradas.nombre%TYPE
+    ) RETURN estados_entradas.id_estado_entrada%TYPE
+    IS
+        v_id_estado estados_entradas.id_estado_entrada%TYPE;
+    BEGIN
+        SELECT id_estado_entrada
+          INTO v_id_estado
+          FROM estados_entradas
+         WHERE nombre = p_nombre;
+
+        RETURN v_id_estado;
+    END obtener_id_estado;
+
+
+    /*
      * Agrega la entrada a Reserva_Entradas (con el tiempo de reserva y el
      * evento asociados) y cambia el estado de la entrada a 'RESERVADA'.
      * Retorna el id_reserva_entradas generado.
@@ -231,9 +251,27 @@ CREATE OR REPLACE PACKAGE BODY pkg_venta AS
         p_id_entrada IN entradas.id_entrada%TYPE,
         p_id_evento  IN eventos.id_evento%TYPE
     ) RETURN NUMBER
+    IS
+        v_id_reserva reserva_entradas.id_reserva_entradas%TYPE;
     BEGIN
-        -- TODO: Implementar
-        RETURN 0;
+        INSERT INTO reserva_entradas (
+            id_evento,
+            id_entrada,
+            inicio_reserva,
+            fin_reserva
+        ) VALUES (
+            p_id_evento,
+            p_id_entrada,
+            SYSTIMESTAMP,
+            SYSTIMESTAMP + NUMTODSINTERVAL(c_tiempo_reserva_min, 'MINUTE')
+        )
+        RETURNING id_reserva_entradas INTO v_id_reserva;
+
+        UPDATE entradas
+           SET id_estado_entrada = obtener_id_estado(c_estado_reservada)
+         WHERE id_entrada = p_id_entrada;
+
+        RETURN v_id_reserva;
     END reservar_entrada;
 
 
@@ -246,6 +284,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_venta AS
         p_id_evento         IN  eventos.id_evento%TYPE,
         p_ids_reservas      OUT t_lista_ids
     ) IS
+        v_indice PLS_INTEGER;
     BEGIN
         -- ETAPA 1 - Reserva de entradas.
         --
@@ -258,8 +297,30 @@ CREATE OR REPLACE PACKAGE BODY pkg_venta AS
         --   3. Llama a reservar_entrada(id_entrada) para crear la reserva,
         --        cambiar el estado a 'RESERVADA' y obtener el id_reserva.
         -- Almacena cada id_reserva_entradas generado en p_ids_reservas.
-        -- TODO: Implementar
-        NULL;
+        p_ids_reservas.DELETE;
+
+        v_indice := p_ids_entradas.FIRST;
+        WHILE v_indice IS NOT NULL LOOP
+            verificar_reserva(p_ids_entradas(v_indice));
+            verificar_disponibilidad(p_ids_entradas(v_indice));
+
+            p_ids_reservas(v_indice) := reservar_entrada(
+                p_ids_entradas(v_indice),
+                p_id_evento
+            );
+
+            v_indice := p_ids_entradas.NEXT(v_indice);
+        END LOOP;
+    EXCEPTION
+        WHEN OTHERS THEN
+            IF SQLCODE BETWEEN -20999 AND -20000 THEN
+                RAISE;
+            ELSE
+                RAISE_APPLICATION_ERROR(
+                    -20999,
+                    'Error al reservar las entradas: ' || SQLERRM
+                );
+            END IF;
     END reservar_entradas;
 
 
