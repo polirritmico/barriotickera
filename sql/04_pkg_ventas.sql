@@ -502,6 +502,8 @@ CREATE OR REPLACE PACKAGE BODY pkg_venta AS
 
 
     PROCEDURE verificar_reserva(p_id_entrada IN entradas.id_entrada%TYPE) IS
+        v_cantidad    NUMBER;
+        v_fin_reserva reserva_entradas.fin_reserva%TYPE;
     BEGIN
         -- Revisa si la entrada existe en Reserva_Entradas:
         --   - Si se encuentra y el timeout >= ahora (reserva activa):
@@ -509,18 +511,73 @@ CREATE OR REPLACE PACKAGE BODY pkg_venta AS
         --   - Si se encuentra y el timeout está en el pasado (expirada):
         --        ejecuta eliminar_reserva para liberar la entrada.
         -- Si no tiene reserva activa, no hace nada.
-        -- TODO: Implementar
-        NULL;
+        SELECT COUNT(*), MAX(fin_reserva)
+          INTO v_cantidad, v_fin_reserva
+          FROM reserva_entradas
+         WHERE id_entrada = p_id_entrada;
+
+        IF v_cantidad > 0 THEN
+            IF v_fin_reserva >= SYSTIMESTAMP THEN
+                RAISE_APPLICATION_ERROR(
+                    -20101,
+                    'La entrada ' || p_id_entrada || ' está reservada'
+                );
+            ELSE
+                eliminar_reserva(p_id_entrada);
+            END IF;
+        END IF;
+    EXCEPTION
+        WHEN OTHERS THEN
+            IF SQLCODE BETWEEN -20999 AND -20000 THEN
+                RAISE;
+            ELSE
+                RAISE_APPLICATION_ERROR(
+                    -20999,
+                    'Error al verificar la reserva: ' || SQLERRM
+                );
+            END IF;
     END verificar_reserva;
 
 
     PROCEDURE verificar_disponibilidad(p_id_entrada IN entradas.id_entrada%TYPE) IS
+        v_estado estados_entradas.nombre%TYPE;
     BEGIN
         -- Revisa el estado de la entrada en la tabla ENTRADAS.
         -- Si el estado no es 'DISPONIBLE', lanza error -20102
         -- (la entrada no está disponible).
-        -- TODO: Implementar
-        NULL;
+        BEGIN
+            SELECT es.nombre
+              INTO v_estado
+              FROM entradas e
+              JOIN estados_entradas es
+                ON es.id_estado_entrada = e.id_estado_entrada
+             WHERE e.id_entrada = p_id_entrada;
+        EXCEPTION
+            WHEN NO_DATA_FOUND THEN
+                RAISE_APPLICATION_ERROR(
+                    -20102,
+                    'La entrada ' || p_id_entrada ||
+                    ' no existe o no está disponible'
+                );
+        END;
+
+        IF v_estado <> c_estado_disponible THEN
+            RAISE_APPLICATION_ERROR(
+                -20102,
+                'La entrada ' || p_id_entrada ||
+                ' no está disponible (estado: ' || v_estado || ')'
+            );
+        END IF;
+    EXCEPTION
+        WHEN OTHERS THEN
+            IF SQLCODE BETWEEN -20999 AND -20000 THEN
+                RAISE;
+            ELSE
+                RAISE_APPLICATION_ERROR(
+                    -20999,
+                    'Error al verificar la disponibilidad: ' || SQLERRM
+                );
+            END IF;
     END verificar_disponibilidad;
 
 
