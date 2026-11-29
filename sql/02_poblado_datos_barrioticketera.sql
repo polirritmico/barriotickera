@@ -233,6 +233,26 @@ FROM EVENTOS
 WHERE nombre = 'COMPLETADA PRO GATOS CALLEJEROS';
 
 -- ============================================================
+-- 4.1 SERVICIOS INCLUIDOS POR TIPO DE ENTRADA
+-- ============================================================
+
+-- ENTRADA GENERAL -> COMPLETO ITALIANO
+INSERT INTO TIPOS_ENTRADAS_SERVICIOS (id_tipo_entrada, id_servicio_evento)
+VALUES (1, 1);
+
+-- ENTRADA GENERAL -> BEBIDA
+INSERT INTO TIPOS_ENTRADAS_SERVICIOS (id_tipo_entrada, id_servicio_evento)
+VALUES (1, 2);
+
+-- ENTRADA SOLIDARIA -> COMPLETO ITALIANO
+INSERT INTO TIPOS_ENTRADAS_SERVICIOS (id_tipo_entrada, id_servicio_evento)
+VALUES (2, 1);
+
+-- ENTRADA SOLIDARIA -> BEBIDA
+INSERT INTO TIPOS_ENTRADAS_SERVICIOS (id_tipo_entrada, id_servicio_evento)
+VALUES (2, 2);
+
+-- ============================================================
 -- 5. COMPRADORES Y VENTAS
 -- ============================================================
 
@@ -1430,10 +1450,13 @@ WHERE te.nombre = 'ENTRADA GENERAL'
 -- ============================================================
 -- 7. CONSUMOS CANJEADOS
 -- Las 50 entradas utilizadas canjearon un completo y una bebida.
+-- (canjes se registran con la fecha de finalización del evento)
 -- ============================================================
 
-INSERT INTO CONSUMOS_ENTRADAS (canjeado, id_entrada, id_servicio_evento)
-SELECT 'S', en.id_entrada, se.id_servicio_evento
+INSERT INTO CONSUMOS_ENTRADAS (timestamp_canje, id_entrada, id_servicio_evento)
+SELECT TO_TIMESTAMP('2026-09-12 20:15:00', 'YYYY-MM-DD HH24:MI:SS'),
+       en.id_entrada,
+       se.id_servicio_evento
 FROM ENTRADAS en
 CROSS JOIN SERVICIOS_EVENTOS se
 JOIN ESTADOS_ENTRADAS ee
@@ -1442,8 +1465,10 @@ WHERE ee.nombre = 'UTILIZADA'
   AND se.nombre = 'COMPLETO ITALIANO'
   AND se.id_evento = en.id_evento;
 
-INSERT INTO CONSUMOS_ENTRADAS (canjeado, id_entrada, id_servicio_evento)
-SELECT 'S', en.id_entrada, se.id_servicio_evento
+INSERT INTO CONSUMOS_ENTRADAS (timestamp_canje, id_entrada, id_servicio_evento)
+SELECT TO_TIMESTAMP('2026-09-12 20:15:00', 'YYYY-MM-DD HH24:MI:SS'),
+       en.id_entrada,
+       se.id_servicio_evento
 FROM ENTRADAS en
 CROSS JOIN SERVICIOS_EVENTOS se
 JOIN ESTADOS_ENTRADAS ee
