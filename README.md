@@ -75,7 +75,7 @@ DECLARE
     v_entradas pkg_venta.t_lista_ids;
     v_reservas pkg_venta.t_lista_ids;
 BEGIN
-    v_entradas(1) := 101;
+    v_entradas(1) := 53; -- o cualquier id de entrada disponible
 
     pkg_venta.reservar_entradas(
         p_ids_entradas => v_entradas,
@@ -83,7 +83,7 @@ BEGIN
         p_ids_reservas => v_reservas
     );
 
-    DBMS_OUTPUT.PUT_LINE('ID Reserva generado: ' || v_reservas(1));
+    DBMS_OUTPUT.PUT_LINE('ID Reserva generada: ' || v_reservas(1));
     COMMIT;
 END;
 /
@@ -93,15 +93,19 @@ END;
 
 ```sql
 DECLARE
-    v_entradas pkg_venta.t_lista_ids;
+    v_reservas pkg_venta.t_lista_ids;
+    v_id_venta ventas_entradas.id_venta_entrada%TYPE;
 BEGIN
-    v_entradas(1) := 101;
+    v_reservas(1) := 1; -- utilizar el id de reserva generada
 
-    pkg_venta.generar_servicios_entradas(
-        p_ids_entradas => v_entradas,
-        p_id_evento    => 1
+    pkg_venta.comprar_entradas(
+        p_ids_reservas     => v_reservas,
+        p_venta_exitosa    => TRUE,
+        p_correo_comprador => 'alanbrito@duouc.cl',
+        p_id_venta_entrada => v_id_venta
     );
 
+    DBMS_OUTPUT.PUT_LINE('ID Venta generado: ' || v_id_venta);
     COMMIT;
 END;
 /
@@ -128,12 +132,9 @@ END;
 ### 4. Revisión de venta y generación de servicios
 
 ```sql
-SELECT e.id_entrada,
-       es.nombre AS estado,
-       e.id_venta_entrada,
-       (SELECT COUNT(*) FROM consumos_entradas ce WHERE ce.id_entrada = e.id_entrada) AS servicios_generados
-  FROM entradas e
-  JOIN estados_entradas es
-    ON es.id_estado_entrada = e.id_estado_entrada
- WHERE e.id_entrada = 101;
+SELECT * FROM entradas e
+JOIN consumos_entradas ce
+  ON e.id_entrada = ce.id_entrada
+WHERE e.id_entrada = 53
+;
 ```
