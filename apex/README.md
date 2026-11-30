@@ -25,8 +25,15 @@ Las secciones siguientes documentan los cuatro gráficos.
 7. 07_grafico_03_asistencia_por_tipo.sql: consulta del gráfico 3.
 8. 08_grafico_04_top_20_compradores.sql: consulta del gráfico 4.
 9. 09_proceso_formulario_pagina_5.sql: bloque PL/SQL del proceso del formulario; pegar en Page Designer, no ejecutar en SQL Workshop.
+10. 10_pkg_ventas.sql: paquete PKG_VENTA con reserva, compra y generación de servicios; corresponde al archivo 04 original de sql.
+11. 11_funciones_consulta.sql: funciones de conteo y recaudación; corresponde al archivo 05 original de sql.
+12. 12_fn_porcentaje_asistencia.sql: funciones de porcentaje de asistencia por evento y global; corresponde al archivo 06 original de sql.
+13. 13_trg_cupos_entradas.sql: función FN_CUPOS_DISPONIBLES y trigger TRG_CUPOS_ENTRADAS; corresponde al archivo 07 original de sql.
+
+El archivo 08 original de sql (bitácora de entradas) está adaptado en el archivo 04 de esta carpeta.
 
 Las tablas, los datos, PKG_ENTRADA y la bitácora ya fueron cargados por el usuario. No hay que volver a ejecutar 01 y 02 para editar los gráficos.
+Los archivos 10 a 13 son objetos nuevos respecto de la primera carga: ejecutarlos en SQL Workshop después de 01 y 02 si la base ya existe.
 Los archivos 05 a 08 contienen SELECT: se usan como fuente de los gráficos, no crean nuevos objetos. Su numeración es propia de esta carpeta; no corresponde a los archivos 05 a 08 del directorio original sql.
 La consulta mensual provisional fue sustituida por la diaria, que es la que terminó mostrando las fechas de venta.
 
@@ -86,8 +93,8 @@ Column Mapping:
 Tipo: Bar. Eje X: Estado de la entrada. Eje Y: Cantidad de entradas.
 Formato: Decimal, 0 decimales; no usar moneda.
 
-Cuenta el estado actual de cada ticket. En la captura había 50 UTILIZADAS, 1 VENDIDA, 1 DISPONIBLE y 1 ANULADA.
-UTILIZADA significa que se compró y se usó para ingresar. VENDIDA significa que se compró y aún no se utilizó. Por tanto, había 51 compradas entre esos dos estados; no solamente una venta.
+Cuenta el estado actual de cada ticket. Con el poblado actual hay 50 UTILIZADAS, 1 VENDIDA, 16 DISPONIBLE y 1 ANULADA, sobre 68 entradas emitidas.
+UTILIZADA significa que se compró y se usó para ingresar. VENDIDA significa que se compró y aún no se utilizó. Por tanto, hay 51 compradas entre esos dos estados; no solamente una venta.
 
 ## 5. Gráfico 2: recaudación diaria
 
@@ -164,3 +171,22 @@ Los SELECT de gráficos consultan datos existentes; no ejecutan el CRUD ni gener
 
 Esta carpeta guarda consultas e instrucciones, no es una exportación instalable de la aplicación APEX. Para respaldar también las páginas y su configuración, exportar la aplicación desde App Builder > Export / Import > Export.
 El paquete y la bitácora fueron confirmados VALID por el usuario. Las capturas mostraron el dashboard y la bitácora funcionando. Después se conectó el formulario de la página 5 al paquete y el usuario confirmó crear, editar y eliminar la entrada de prueba. La bitácora mostró CREAR, ACTUALIZAR y BORRAR. Ver README_CRUD.md para configuración, límites y respaldo pendiente.
+
+## 10. Cambios incorporados desde sql
+
+Además de los objetos ya presentes, esta carpeta ahora incluye:
+
+- 10_pkg_ventas.sql: PKG_VENTA con las etapas de reserva, compra y generación de servicios. Usa RESERVA_ENTRADAS y TIPOS_ENTRADAS_SERVICIOS.
+- 11_funciones_consulta.sql: FN_CANTIDAD_ENTRADAS, FN_RECAUDACION_EVENTO y FN_RECAUDACION_TOTAL.
+- 12_fn_porcentaje_asistencia.sql: FN_PORCENTAJE_ASISTENCIA y FN_PORCENTAJE_ASISTENCIA_TODOS_EVENTOS.
+- 13_trg_cupos_entradas.sql: FN_CUPOS_DISPONIBLES y TRG_CUPOS_ENTRADAS, que impide insertar entradas cuando el evento no tiene cupo.
+- 04_bitacora_auditoria_basado_en_08_eduardo.sql: sigue siendo la adaptación del archivo 08 de sql; conserva BITACORA_ENTRADAS y TRG_BITACORA_ENTRADAS.
+
+El poblado 02 se actualizó con los cambios de sql:
+- Carga TIPOS_ENTRADAS_SERVICIOS para los tipos de entrada general y solidaria.
+- Agrega 15 entradas generales disponibles (QR-GATOS-0009 a QR-GATOS-0023), quedando 68 entradas emitidas y 16 disponibles.
+- Registra CONSUMOS_ENTRADAS con TIMESTAMP_CANJE en lugar de la columna antigua CANJEADO.
+- Actualiza los totales de la venta de ejemplo a 68 entradas.
+
+Los scripts 10 a 13 no crean páginas APEX. Son objetos de base de datos que se ejecutan en SQL Workshop; si la base ya tenía 01 y 02 aplicados, basta con ejecutar los nuevos y volver a cargar 02 solo si se quiere reproducir el poblado actualizado desde cero.
+El archivo 00_configuracion_db.sql de sql no se traslada a esta carpeta: crea el usuario y el contenedor de Docker, mientras que en APEX el workspace y su esquema ya existen.

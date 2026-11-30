@@ -19,8 +19,13 @@ El formulario terminó en la página 5, no en la 4. Por eso sus campos empiezan 
 3. 03_pkg_entradas.sql: paquete CRUD de Eduardo, adaptado quitando los cambios de contenedor/esquema del Docker.
 4. 04_bitacora_auditoria_basado_en_08_eduardo.sql: versión APEX del archivo 08 original. Conserva BITACORA_ENTRADAS y TRG_BITACORA_ENTRADAS.
 5. 09_proceso_formulario_pagina_5.sql: código del proceso de la página 5. Se pega en Page Designer, no se ejecuta en SQL Workshop.
+6. 10_pkg_ventas.sql: paquete PKG_VENTA del archivo 04 original (reserva, compra y servicios).
+7. 11_funciones_consulta.sql: funciones de conteo y recaudación del archivo 05 original.
+8. 12_fn_porcentaje_asistencia.sql: funciones de asistencia del archivo 06 original.
+9. 13_trg_cupos_entradas.sql: función de cupos y trigger de cupos del archivo 07 original.
 
 No hay que volver a ejecutar el poblado ni crear las tablas para cambiar páginas, botones o títulos. Los SELECT de los gráficos son fuentes de consulta y no se cargan como nuevos objetos.
+Los scripts 10 a 13 son objetos de base de datos y se ejecutan en SQL Workshop después de 01 y 02. No intervienen en el formulario de la página 5, que sigue usando PKG_ENTRADA.
 
 ## 3. Cómo quedó el reporte de la página 3
 
