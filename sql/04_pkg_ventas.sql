@@ -205,6 +205,21 @@ CREATE OR REPLACE PACKAGE pkg_venta AS
         p_id_evento    IN eventos.id_evento%TYPE
     );
 
+    -- ============================================================
+    -- FUNCIONES
+    -- ============================================================
+
+    /*
+     * Retorna el ID del estado de entrada a partir de su nombre.
+     *
+     * Función auxiliar utilizada por los procedimientos del paquete y
+     * disponible para consultas de estado (por ejemplo, 'DISPONIBLE',
+     * 'RESERVADA' o 'VENDIDA').
+     */
+    FUNCTION obtener_id_estado(p_nombre IN estados_entradas.nombre%TYPE)
+        RETURN estados_entradas.id_estado_entrada%TYPE;
+
+
 END pkg_venta;
 /
 
