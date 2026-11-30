@@ -1,5 +1,5 @@
 -- Adaptado para SQL Workshop > SQL Scripts en apex.oracle.com.
--- Ejecutar en el esquema del workspace, una sola vez y en orden 01, 02, 03.
+-- Ejecutar en el esquema del workspace, una sola vez y después de 01.
 -- ============================================================
 -- CARGA DE DATOS: COMPLETADA PRO GATOS CALLEJEROS
 -- UBICACION: VILLA LAS 6 TORRES, LA FLORIDA
@@ -10,8 +10,6 @@
 -- 3. Este archivo no crea ni modifica tablas: solo inserta datos.
 -- 4. Todos los nombres, correos, RUT y codigos QR son ficticios.
 -- ============================================================
-
--- Aplicar el script en el contenedor y esquema usado por la aplicación
 
 -- No interpretar '&' dentro de los strings como variable de sustitución
 SET DEFINE OFF;
@@ -231,6 +229,26 @@ SELECT
     id_evento
 FROM EVENTOS
 WHERE nombre = 'COMPLETADA PRO GATOS CALLEJEROS';
+
+-- ============================================================
+-- 4.1 SERVICIOS INCLUIDOS POR TIPO DE ENTRADA
+-- ============================================================
+
+-- ENTRADA GENERAL -> COMPLETO ITALIANO
+INSERT INTO TIPOS_ENTRADAS_SERVICIOS (id_tipo_entrada, id_servicio_evento)
+VALUES (1, 1);
+
+-- ENTRADA GENERAL -> BEBIDA
+INSERT INTO TIPOS_ENTRADAS_SERVICIOS (id_tipo_entrada, id_servicio_evento)
+VALUES (1, 2);
+
+-- ENTRADA SOLIDARIA -> COMPLETO ITALIANO
+INSERT INTO TIPOS_ENTRADAS_SERVICIOS (id_tipo_entrada, id_servicio_evento)
+VALUES (2, 1);
+
+-- ENTRADA SOLIDARIA -> BEBIDA
+INSERT INTO TIPOS_ENTRADAS_SERVICIOS (id_tipo_entrada, id_servicio_evento)
+VALUES (2, 2);
 
 -- ============================================================
 -- 5. COMPRADORES Y VENTAS
@@ -1276,8 +1294,8 @@ WHERE te.nombre = 'ENTRADA SOLIDARIA'
 -- ============================================================
 -- 6. ENTRADAS DIGITALES
 -- Ademas de las 45 entradas creadas en el bloque anterior,
--- se crean 8 entradas: 5 utilizadas, 1 vendida sin utilizar,
--- 1 anulada y 1 disponible. En total quedan 53 entradas emitidas.
+-- se crean 23 entradas: 5 utilizadas, 1 vendida sin utilizar,
+-- 1 anulada y 16 disponibles. En total quedan 68 entradas emitidas.
 -- ============================================================
 
 INSERT INTO ENTRADAS (
@@ -1427,13 +1445,36 @@ WHERE te.nombre = 'ENTRADA GENERAL'
   AND e.nombre = 'COMPLETADA PRO GATOS CALLEJEROS'
   AND ee.nombre = 'DISPONIBLE';
 
+-- Entradas generales adicionales disponibles para venta en el evento.
+INSERT INTO ENTRADAS (ubicacion, qr, id_tipo_entrada, id_evento, id_venta_entrada, id_estado_entrada)
+VALUES
+    ('SIN ASIGNAR', 'QR-GATOS-0009', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0010', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0011', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0012', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0013', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0014', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0015', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0016', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0017', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0018', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0019', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0020', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0021', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0022', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0023', 1, 1, NULL, 1)
+;
+
 -- ============================================================
 -- 7. CONSUMOS CANJEADOS
 -- Las 50 entradas utilizadas canjearon un completo y una bebida.
+-- (canjes se registran con la fecha de finalización del evento)
 -- ============================================================
 
-INSERT INTO CONSUMOS_ENTRADAS (canjeado, id_entrada, id_servicio_evento)
-SELECT 'S', en.id_entrada, se.id_servicio_evento
+INSERT INTO CONSUMOS_ENTRADAS (timestamp_canje, id_entrada, id_servicio_evento)
+SELECT TO_TIMESTAMP('2026-09-12 20:15:00', 'YYYY-MM-DD HH24:MI:SS'),
+       en.id_entrada,
+       se.id_servicio_evento
 FROM ENTRADAS en
 CROSS JOIN SERVICIOS_EVENTOS se
 JOIN ESTADOS_ENTRADAS ee
@@ -1442,8 +1483,10 @@ WHERE ee.nombre = 'UTILIZADA'
   AND se.nombre = 'COMPLETO ITALIANO'
   AND se.id_evento = en.id_evento;
 
-INSERT INTO CONSUMOS_ENTRADAS (canjeado, id_entrada, id_servicio_evento)
-SELECT 'S', en.id_entrada, se.id_servicio_evento
+INSERT INTO CONSUMOS_ENTRADAS (timestamp_canje, id_entrada, id_servicio_evento)
+SELECT TO_TIMESTAMP('2026-09-12 20:15:00', 'YYYY-MM-DD HH24:MI:SS'),
+       en.id_entrada,
+       se.id_servicio_evento
 FROM ENTRADAS en
 CROSS JOIN SERVICIOS_EVENTOS se
 JOIN ESTADOS_ENTRADAS ee
@@ -1468,7 +1511,7 @@ INSERT INTO REGISTROS_EVENTOS (
 SELECT
     TO_TIMESTAMP('2026-09-12 20:15:00', 'YYYY-MM-DD HH24:MI:SS'),
     50,
-    53,
+    68,
     50,
     1,
     291000,
