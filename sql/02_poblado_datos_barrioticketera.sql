@@ -1296,8 +1296,8 @@ WHERE te.nombre = 'ENTRADA SOLIDARIA'
 -- ============================================================
 -- 6. ENTRADAS DIGITALES
 -- Ademas de las 45 entradas creadas en el bloque anterior,
--- se crean 8 entradas: 5 utilizadas, 1 vendida sin utilizar,
--- 1 anulada y 1 disponible. En total quedan 53 entradas emitidas.
+-- se crean 23 entradas: 5 utilizadas, 1 vendida sin utilizar,
+-- 1 anulada y 16 disponibles. En total quedan 68 entradas emitidas.
 -- ============================================================
 
 INSERT INTO ENTRADAS (
@@ -1447,6 +1447,26 @@ WHERE te.nombre = 'ENTRADA GENERAL'
   AND e.nombre = 'COMPLETADA PRO GATOS CALLEJEROS'
   AND ee.nombre = 'DISPONIBLE';
 
+-- Entradas generales adicionales disponibles para venta en el evento.
+INSERT INTO ENTRADAS (ubicacion, qr, id_tipo_entrada, id_evento, id_venta_entrada, id_estado_entrada)
+VALUES
+    ('SIN ASIGNAR', 'QR-GATOS-0009', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0010', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0011', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0012', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0013', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0014', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0015', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0016', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0017', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0018', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0019', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0020', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0021', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0022', 1, 1, NULL, 1),
+    ('SIN ASIGNAR', 'QR-GATOS-0023', 1, 1, NULL, 1)
+;
+
 -- ============================================================
 -- 7. CONSUMOS CANJEADOS
 -- Las 50 entradas utilizadas canjearon un completo y una bebida.
@@ -1493,7 +1513,7 @@ INSERT INTO REGISTROS_EVENTOS (
 SELECT
     TO_TIMESTAMP('2026-09-12 20:15:00', 'YYYY-MM-DD HH24:MI:SS'),
     50,
-    53,
+    68,
     50,
     1,
     291000,
