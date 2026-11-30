@@ -117,7 +117,7 @@ END;
 DECLARE
     v_entradas pkg_venta.t_lista_ids;
 BEGIN
-    v_entradas(1) := 101;
+    v_entradas(1) := 53;
 
     pkg_venta.generar_servicios_entradas(
         p_ids_entradas => v_entradas,
